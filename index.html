@@ -178,6 +178,17 @@ header{display:none}
 <div id="detailContent"></div>
 </div>
 
+<div id="playerPanel" style="display:none;position:fixed;inset:0;z-index:60;background:#08090d;overflow:auto;padding:18px">
+  <button onclick="closePlayer()" style="background:#21151a;color:#fff;border:1px solid #55232d;border-radius:10px;padding:11px 16px">رجوع</button>
+  <h2 id="playerTitle" style="margin:22px 0 14px">مشاهدة</h2>
+  <video id="videoPlayer" controls playsinline style="width:100%;max-height:55vh;background:#000;border-radius:14px"></video>
+  <div style="margin-top:18px;background:#15161c;border:1px solid #30313a;border-radius:14px;padding:14px">
+    <p style="font-size:13px;color:#ccc;line-height:1.7;margin-top:0">ألصق رابط فيديو مباشر تملكه أو لديك إذن بمشاهدته. هذا المشغّل لا يقرأ إضافات CloudStream أو روابط صفحات المواقع.</p>
+    <input id="videoUrlInput" type="url" dir="ltr" placeholder="https://example.com/video.mp4" style="margin-bottom:10px">
+    <button onclick="playEnteredUrl()" style="width:100%;padding:13px;background:#c91525;color:white;border:0;border-radius:10px;font-weight:bold">تشغيل الرابط</button>
+    <p id="playerMessage" style="font-size:12px;color:#aaa;line-height:1.6"></p>
+  </div>
+</div>
 <footer>HASSAN RAAD © 2026</footer>
 
 <script>
@@ -292,9 +303,39 @@ document.getElementById("detailContent").innerHTML=`
 <div class="detail-heading"><span class="eyebrow">HASSAN RAAD</span><h1>${safeTitle}</h1><div class="detail-tags"><span>${kind}</span><span>${m.year||"—"}</span><span>${genreName}</span>${rating?'<span>★ '+rating.toFixed(1)+'</span>':""}</div></div>
 <div class="detail-description"><h3>${en?"About":"القصة والوصف"}</h3><p>${safeDesc||(en?"No description available.":"لا يوجد وصف متاح حالياً.")}</p></div>
 <div class="user-rating"><h3>${en?"Your rating":"تقييمك لهذا العمل"}</h3><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${userRating>=n?"selected":""}" aria-label="${n} stars" onclick="rateTitle(${JSON.stringify(m.title)},${n})">★</button>`).join("")}</div><div class="rating-note">${userRating?(en?"You rated it ":"تقييمك: ")+userRating+"/5":(en?"Tap a star to rate":"اضغط على نجمة حتى تقيّم")}</div></div>
-<div class="detail-actions"><button class="primary-action" onclick="toggleFav(${JSON.stringify(m.title)})">${saved?(en?"♥ Remove from My List":"♥ إزالة من مكتبتي"):(en?"＋ Add to My List":"＋ أضف إلى مكتبتي")}</button>${m.officialUrl?`<button class="secondary-action" onclick="window.open(${JSON.stringify(m.officialUrl)},'_blank')">${en?"More information ↗":"معلومات أكثر ↗"}</button>`:""}</div>`;
+<div class="detail-actions"><button class="primary-action" onclick="openPlayer(${JSON.stringify(m.title)})">${en?"▶ Watch":"▶ مشاهدة"}</button><button class="primary-action" onclick="toggleFav(${JSON.stringify(m.title)})">${saved?(en?"♥ Remove from My List":"♥ إزالة من مكتبتي"):(en?"＋ Add to My List":"＋ أضف إلى مكتبتي")}</button>${m.officialUrl?`<button class="secondary-action" onclick="window.open(${JSON.stringify(m.officialUrl)},'_blank')">${en?"More information ↗":"معلومات أكثر ↗"}</button>`:""}</div>`;
 document.getElementById("details").style.display="block";document.getElementById("details").scrollTop=0;
 }
+let activePlayerTitle="";
+let videoLinks={};try{videoLinks=JSON.parse(storageGet("hr_video_links")||"{}");if(!videoLinks||typeof videoLinks!=="object")videoLinks={};}catch(e){videoLinks={};}
+function openPlayer(title){
+ activePlayerTitle=title;
+ const en=language==="en";
+ document.getElementById("playerTitle").textContent=(en?"Watch: ":"مشاهدة: ")+title;
+ document.getElementById("videoUrlInput").value=videoLinks[title]||"";
+ document.getElementById("playerMessage").textContent=videoLinks[title]?(en?"Saved video link loaded.":"تم تحميل رابط المشاهدة المحفوظ."):"";
+ document.getElementById("playerPanel").style.display="block";
+ const v=document.getElementById("videoPlayer");
+ v.pause();v.removeAttribute("src");v.load();
+ if(videoLinks[title]){v.src=videoLinks[title];v.load();}
+}
+function playEnteredUrl(){
+ const input=document.getElementById("videoUrlInput");
+ const msg=document.getElementById("playerMessage");
+ let url=input.value.trim();
+ try{
+  const parsed=new URL(url);
+  if(parsed.protocol!=="https:"&&parsed.protocol!=="http:")throw new Error("protocol");
+  if(!/\.(mp4|webm|ogg|m3u8)(?:$|[?#])/i.test(parsed.pathname+parsed.search))throw new Error("format");
+ }catch(e){
+  msg.textContent=language==="en"?"Enter a direct video URL (MP4, WebM, OGG or HLS .m3u8), not a webpage.":"أدخل رابط فيديو مباشر بصيغة MP4 أو WebM أو OGG أو HLS ‏m3u8، مو رابط صفحة موقع.";
+  return;
+ }
+ videoLinks[activePlayerTitle]=url;storageSet("hr_video_links",JSON.stringify(videoLinks));
+ const v=document.getElementById("videoPlayer");v.src=url;v.load();
+ v.play().catch(()=>{msg.textContent=language==="en"?"Press Play on the video. The source may block playback.":"اضغط تشغيل داخل الفيديو. ممكن المصدر يمنع التشغيل.";});
+}
+function closePlayer(){const v=document.getElementById("videoPlayer");v.pause();v.removeAttribute("src");v.load();document.getElementById("playerPanel").style.display="none";}
 function rateTitle(title,value){userRatings[title]=value;storageSet("hr_user_ratings",JSON.stringify(userRatings));openDetails(title);}
 function closeDetails(){document.getElementById("details").style.display="none"}
 function toggleFav(title){

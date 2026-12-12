@@ -185,9 +185,12 @@ let data=[
 {title:"Game of Thrones",type:"series",genre:"adventure",year:2011,poster:"https://image.tmdb.org/t/p/w500/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",desc:"عالم من الممالك والصراعات."},
 {title:"The Walking Dead",type:"series",genre:"drama",year:2010,poster:"https://image.tmdb.org/t/p/w500/xf9wuDcqlUPWABZNeDKPbZUjWx0.jpg",desc:"مسلسل عن عالم مليء بالزومبي."}
 ];
+function storageGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function storageSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function storageRemove(k){try{localStorage.removeItem(k)}catch(e){}}
 async function loadAutomaticCatalog(force=false){
   const key="hr_auto_catalog_v1";
-  let cached=null;try{cached=JSON.parse(localStorage.getItem(key)||"null");}catch(e){localStorage.removeItem(key);}
+  let cached=null;try{cached=JSON.parse(storageGet(key)||"null");}catch(e){storageRemove(key);}
   if(!force&&cached&&Date.now()-cached.savedAt<12*60*60*1000){mergeCatalog(cached.items||[]);setCatalogStatus();return;}
   const items=[];
   const mapGenre=gs=>{const g=(gs||[]).join(" ").toLowerCase();return g.includes("action")?"action":g.includes("adventure")?"adventure":g.includes("drama")?"drama":"all";};
@@ -200,10 +203,10 @@ async function loadAutomaticCatalog(force=false){
     if(mr.ok){const j=await mr.json();(j.metas||[]).slice(0,30).forEach(x=>items.push({title:x.name,type:"movie",genre:mapGenre(x.genres),year:Number((x.releaseInfo||"").slice(0,4))||"",poster:x.poster||"",officialUrl:x.imdb_id?"https://www.imdb.com/title/"+x.imdb_id:"",desc:x.description||"فيلم"}));}
     if(sr.ok){const j=await sr.json();(j.metas||[]).slice(0,30).forEach(x=>items.push({title:x.name,type:"series",genre:mapGenre(x.genres),year:Number((x.releaseInfo||"").slice(0,4))||"",poster:x.poster||"",officialUrl:x.imdb_id?"https://www.imdb.com/title/"+x.imdb_id:"",desc:x.description||"مسلسل"}));}
     if(tr.ok){const shows=await tr.json();shows.slice(0,60).forEach(x=>items.push({title:x.name,type:"series",genre:mapGenre(x.genres),year:x.premiered?Number(x.premiered.slice(0,4)):"",poster:x.image?.original||x.image?.medium||"",officialUrl:x.url||"",rating:x.rating?.average||0,desc:x.summary?.replace(/<[^>]*>/g,"")||"مسلسل"}));}
-    if(items.length){localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),items}));mergeCatalog(items);setCatalogStatus();}else{setCatalogStatus(true);}
+    if(items.length){storageSet(key,JSON.stringify({savedAt:Date.now(),items}));mergeCatalog(items);setCatalogStatus();}else{setCatalogStatus(true);}
   }catch(e){console.log("Catalog update:",e);}
 }
-function setCatalogStatus(error=false){const el=document.getElementById("catalogStatus");if(!el)return;const en=language==="en";let cache=null;try{cache=JSON.parse(localStorage.getItem("hr_auto_catalog_v1")||"null");}catch(e){}el.textContent=error?(en?"Update failed. Check internet.":"فشل التحديث، تأكد من الإنترنت"):(cache?(en?"Last update: ":"آخر تحديث: ")+(new Date(cache.savedAt)).toLocaleString(en?"en":"ar"):"");}
+function setCatalogStatus(error=false){const el=document.getElementById("catalogStatus");if(!el)return;const en=language==="en";let cache=null;try{cache=JSON.parse(storageGet("hr_auto_catalog_v1")||"null");}catch(e){}el.textContent=error?(en?"Update failed. Check internet.":"فشل التحديث، تأكد من الإنترنت"):(cache?(en?"Last update: ":"آخر تحديث: ")+(new Date(cache.savedAt)).toLocaleString(en?"en":"ar"):"");}
 async function refreshCatalog(){const b=document.getElementById("refreshCatalog");b.disabled=true;b.textContent=language==="en"?"Updating...":"جارٍ التحديث...";await loadAutomaticCatalog(true);b.disabled=false;b.textContent=language==="en"?"Refresh content ↻":"تحديث المحتوى ↻";}
 function mergeCatalog(items){
   const seen=new Set(data.map(x=>x.title.toLowerCase()+"|"+x.type));
@@ -212,11 +215,11 @@ function mergeCatalog(items){
 }
 
 let type="all",genre="all";
-let language=localStorage.getItem("hr_language")||"ar";
-let favorites=[];try{favorites=JSON.parse(localStorage.getItem("favorites")||"[]");if(!Array.isArray(favorites))favorites=[];}catch(e){favorites=[];}
+let language=storageGet("hr_language")||"ar";
+let favorites=[];try{favorites=JSON.parse(storageGet("favorites")||"[]");if(!Array.isArray(favorites))favorites=[];}catch(e){favorites=[];}
 
 function toggleLanguage(){
- language=language==="ar"?"en":"ar";localStorage.setItem("hr_language",language);applyLanguage();render();
+ language=language==="ar"?"en":"ar";storageSet("hr_language",language);applyLanguage();render();
 }
 function applyLanguage(){
  const en=language==="en";document.documentElement.lang=en?"en":"ar";document.documentElement.dir=en?"ltr":"rtl";
@@ -284,12 +287,11 @@ document.getElementById("details").style.display="block";document.getElementById
 function closeDetails(){document.getElementById("details").style.display="none"}
 function toggleFav(title){
 favorites=favorites.includes(title)?favorites.filter(x=>x!==title):[...favorites,title];
-localStorage.setItem("favorites",JSON.stringify(favorites));
+storageSet("favorites",JSON.stringify(favorites));
 render();
 if(document.getElementById("details").style.display==="block")openDetails(title);
 }
-document.getElementById("movies").addEventListener("click",e=>{const item=e.target.closest("[data-open-title]");if(item)openDetails(item.dataset.openTitle);});
-document.getElementById("featured").addEventListener("click",e=>{const item=e.target.closest("[data-open-title]");if(item)openDetails(item.dataset.openTitle);});
+document.addEventListener("click",e=>{const item=e.target.closest("[data-open-title]");if(item){e.preventDefault();openDetails(item.dataset.openTitle);}});
 try{applyLanguage();}catch(e){console.error("Language setup:",e);}
 try{render();}catch(e){console.error("Home render:",e);document.getElementById("movies").innerHTML="<p class=\"empty\">حدث خطأ. أغلق الصفحة وافتحها من جديد.</p>";}
 loadAutomaticCatalog().catch(e=>console.error("Catalog:",e));

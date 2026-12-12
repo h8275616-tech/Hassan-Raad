@@ -98,6 +98,7 @@ async function loadTVmaze(){
 ),
       year: show.premiered ? Number(show.premiered.slice(0,4)) : "",
       poster: show.image?.medium || "",
+      officialUrl: show.url || "",
       desc: show.summary?.replace(/<[^>]*>/g,"") || "مسلسل"
     }));
 
@@ -145,6 +146,7 @@ document.getElementById("detailContent").innerHTML=`
 <h2>${m.title}</h2>
 <p>${m.type==="movie"?"فيلم":"مسلسل"} • ${m.year}</p>
 <p>${m.desc}</p>
+${m.officialUrl ? `<button onclick="window.open('${m.officialUrl}','_blank')">الصفحة الرسمية للمسلسل</button>` : ""}
 <button onclick="toggleFav('${m.title}')">إضافة / إزالة من المفضلة ♥</button>
 `;
 document.getElementById("details").style.display="block";

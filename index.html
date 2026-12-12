@@ -128,6 +128,22 @@ header{display:none}
 #details{z-index:40}
 @media(min-width:700px){.home-top,.featured{max-width:1100px;margin:auto}.feature-card{height:460px}.movie{flex-basis:165px;width:165px}.movie img{height:235px}.bottom-nav{max-width:700px;left:50%;right:auto;transform:translateX(-50%);border:1px solid #333;border-bottom:0;border-radius:18px 18px 0 0}}
 
+/* Rich title details */
+#details{padding:0 0 35px}
+#details>button{position:sticky;top:12px;z-index:3;margin:12px;background:#21151a;border:1px solid #55232d;border-radius:10px;padding:10px 16px}
+.detail-hero{height:330px;max-height:44vh;background-size:cover;background-position:center 25%;background-color:#191a20}
+.detail-heading,.detail-description,.detail-actions{padding:0 19px}
+.detail-heading{margin-top:-34px;position:relative}
+.detail-heading h1{font-size:27px;margin:8px 0 13px;overflow-wrap:anywhere}
+.detail-tags{display:flex;flex-wrap:wrap;gap:8px}
+.detail-tags span{background:#1b1c24;border:1px solid #34343d;color:#ddd;border-radius:20px;padding:7px 11px;font-size:12px}
+.detail-description{margin-top:25px}
+.detail-description h3{font-size:16px;margin:0 0 9px}
+.detail-description p{line-height:1.9;color:#c5c5cd;font-size:14px;white-space:pre-line}
+.detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.detail-actions button{margin:0;flex:1;min-width:145px;padding:13px;border-radius:11px;font-weight:bold}
+.detail-actions .primary-action{background:#c91525}
+.detail-actions .secondary-action{background:#20212a;border:1px solid #3a3b45}
 </style>
 </head>
 <body>
@@ -252,17 +268,18 @@ const label=language==="en"?(type==="fav"?"My List":type==="movie"?"Movies":type
 host.innerHTML=section(label,filtered)||`<p class="empty">${language==="en"?"No results found":"ماكو نتائج حالياً"}</p>`;
 }
 }
+function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function openDetails(title){
-let m=data.find(x=>x.title===title);
-document.getElementById("detailContent").innerHTML=`
-<img src="${m.poster}">
-<h2>${m.title}</h2>
-<p>${m.type==="movie"?"فيلم":"مسلسل"} • ${m.year}</p>
-<p>${m.desc}</p>
-${m.officialUrl ? `<button onclick="window.open('${m.officialUrl}','_blank')">الصفحة الرسمية للمسلسل</button>` : ""}
-<button onclick="toggleFav('${m.title}')">إضافة / إزالة من المفضلة ♥</button>
-`;
-document.getElementById("details").style.display="block";
+const m=data.find(x=>x.title===title);if(!m)return;
+const en=language==="en",saved=favorites.includes(m.title),kind=en?(m.type==="movie"?"Movie":"Series"):(m.type==="movie"?"فيلم":"مسلسل");
+const rating=Number(m.rating)||0,safeTitle=escapeHTML(m.title),safeDesc=escapeHTML(m.desc||""),poster=escapeHTML(m.poster||"");
+const genreName=en?({action:"Action",adventure:"Adventure",drama:"Drama"}[m.genre]||"General"):({action:"أكشن",adventure:"مغامرات",drama:"دراما"}[m.genre]||"عام");
+document.getElementById("detailContent").innerHTML=\`
+<div class="detail-hero" style="background-image:linear-gradient(0deg,#08090d 0%,rgba(8,9,13,.1) 100%),url('\${poster}')"></div>
+<div class="detail-heading"><span class="eyebrow">HASSAN RAAD</span><h1>\${safeTitle}</h1><div class="detail-tags"><span>\${kind}</span><span>\${m.year||"—"}</span><span>\${genreName}</span>\${rating?'<span>★ '+rating.toFixed(1)+'</span>':""}</div></div>
+<div class="detail-description"><h3>\${en?"About":"القصة والوصف"}</h3><p>\${safeDesc||(en?"No description available.":"لا يوجد وصف متاح حالياً.")}</p></div>
+<div class="detail-actions"><button class="primary-action" onclick="toggleFav(\${JSON.stringify(m.title)})">\${saved?(en?"♥ Remove from My List":"♥ إزالة من مكتبتي"):(en?"＋ Add to My List":"＋ أضف إلى مكتبتي")}</button>\${m.officialUrl?\`<button class="secondary-action" onclick="window.open(\${JSON.stringify(m.officialUrl)},'_blank')">\${en?"More information ↗":"معلومات أكثر ↗"}</button>\`:""}</div>\`;
+document.getElementById("details").style.display="block";document.getElementById("details").scrollTop=0;
 }
 function closeDetails(){document.getElementById("details").style.display="none"}
 function toggleFav(title){

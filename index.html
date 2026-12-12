@@ -134,7 +134,7 @@ header{display:none}
 <header><div class="logo">HASSAN <span>RAAD</span></div></header>
 
 <div class="home-top">
-  <div class="welcome"><span id="welcomeText">مرحباً بك في</span><strong>HASSAN <b>RAAD</b></strong><button id="languageToggle" onclick="toggleLanguage()" style="align-self:flex-start;background:#21151a;color:#ff5360;border:1px solid #55232d;border-radius:9px;padding:7px 12px">English</button></div>
+  <div class="welcome"><span id="welcomeText">مرحباً بك في</span><strong>HASSAN <b>RAAD</b></strong><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="languageToggle" onclick="toggleLanguage()" style="background:#21151a;color:#ff5360;border:1px solid #55232d;border-radius:9px;padding:7px 12px">English</button><button id="refreshCatalog" onclick="refreshCatalog()" style="background:#171820;color:#eee;border:1px solid #34343d;border-radius:9px;padding:7px 12px">تحديث المحتوى ↻</button></div><small id="catalogStatus" style="color:#888;font-size:11px"></small></div>
   <div class="search"><input id="search" placeholder="ابحث عن فيلم أو مسلسل..." oninput="render()"></div>
 </div>
 <section class="featured" id="featured"></section>
@@ -169,10 +169,10 @@ let data=[
 {title:"Game of Thrones",type:"series",genre:"adventure",year:2011,poster:"https://image.tmdb.org/t/p/w500/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",desc:"عالم من الممالك والصراعات."},
 {title:"The Walking Dead",type:"series",genre:"drama",year:2010,poster:"https://image.tmdb.org/t/p/w500/xf9wuDcqlUPWABZNeDKPbZUjWx0.jpg",desc:"مسلسل عن عالم مليء بالزومبي."}
 ];
-async function loadAutomaticCatalog(){
+async function loadAutomaticCatalog(force=false){
   const key="hr_auto_catalog_v1";
   const cached=JSON.parse(localStorage.getItem(key)||"null");
-  if(cached&&Date.now()-cached.savedAt<12*60*60*1000){mergeCatalog(cached.items||[]);return;}
+  if(!force&&cached&&Date.now()-cached.savedAt<12*60*60*1000){mergeCatalog(cached.items||[]);setCatalogStatus();return;}
   const items=[];
   const mapGenre=gs=>{const g=(gs||[]).join(" ").toLowerCase();return g.includes("action")?"action":g.includes("adventure")?"adventure":g.includes("drama")?"drama":"all";};
   try{
@@ -184,9 +184,11 @@ async function loadAutomaticCatalog(){
     if(mr.ok){const j=await mr.json();(j.metas||[]).slice(0,30).forEach(x=>items.push({title:x.name,type:"movie",genre:mapGenre(x.genres),year:Number((x.releaseInfo||"").slice(0,4))||"",poster:x.poster||"",officialUrl:x.imdb_id?"https://www.imdb.com/title/"+x.imdb_id:"",desc:x.description||"فيلم"}));}
     if(sr.ok){const j=await sr.json();(j.metas||[]).slice(0,30).forEach(x=>items.push({title:x.name,type:"series",genre:mapGenre(x.genres),year:Number((x.releaseInfo||"").slice(0,4))||"",poster:x.poster||"",officialUrl:x.imdb_id?"https://www.imdb.com/title/"+x.imdb_id:"",desc:x.description||"مسلسل"}));}
     if(tr.ok){const shows=await tr.json();shows.slice(0,60).forEach(x=>items.push({title:x.name,type:"series",genre:mapGenre(x.genres),year:x.premiered?Number(x.premiered.slice(0,4)):"",poster:x.image?.original||x.image?.medium||"",officialUrl:x.url||"",rating:x.rating?.average||0,desc:x.summary?.replace(/<[^>]*>/g,"")||"مسلسل"}));}
-    if(items.length){localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),items}));mergeCatalog(items);}
+    if(items.length){localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),items}));mergeCatalog(items);setCatalogStatus();}else{setCatalogStatus(true);}
   }catch(e){console.log("Catalog update:",e);}
 }
+function setCatalogStatus(error=false){const el=document.getElementById("catalogStatus");if(!el)return;const en=language==="en";const cache=JSON.parse(localStorage.getItem("hr_auto_catalog_v1")||"null");el.textContent=error?(en?"Update failed. Check internet.":"فشل التحديث، تأكد من الإنترنت"):(cache?(en?"Last update: ":"آخر تحديث: ")+(new Date(cache.savedAt)).toLocaleString(en?"en":"ar"):"");}
+async function refreshCatalog(){const b=document.getElementById("refreshCatalog");b.disabled=true;b.textContent=language==="en"?"Updating...":"جارٍ التحديث...";await loadAutomaticCatalog(true);b.disabled=false;b.textContent=language==="en"?"Refresh content ↻":"تحديث المحتوى ↻";}
 function mergeCatalog(items){
   const seen=new Set(data.map(x=>x.title.toLowerCase()+"|"+x.type));
   items.forEach(x=>{if(x.title&&!seen.has(x.title.toLowerCase()+"|"+x.type)){data.push(x);seen.add(x.title.toLowerCase()+"|"+x.type);}});
@@ -205,6 +207,8 @@ function applyLanguage(){
  document.getElementById("welcomeText").textContent=en?"WELCOME TO":"مرحباً بك في";
  document.getElementById("search").placeholder=en?"Search movies or series...":"ابحث عن فيلم أو مسلسل...";
  document.getElementById("languageToggle").textContent=en?"العربية":"English";
+ document.getElementById("refreshCatalog").textContent=en?"Refresh content ↻":"تحديث المحتوى ↻";
+ setCatalogStatus();
  const cats=en?["All","Action","Adventure","Drama"]:["الكل","أكشن","مغامرات","دراما"];
  document.querySelectorAll(".categories button").forEach((b,i)=>b.textContent=cats[i]);
  const nav=en?["Home","Movies","Series","My List"]:["الرئيسية","أفلام","مسلسلات","مكتبتي"];
@@ -245,7 +249,7 @@ if(type==="all"&&genre==="all"&&!q){
 host.innerHTML=section(language==="en"?"Recommended Movies":"أفلام مقترحة",filtered.filter(m=>m.type==="movie"))+section(language==="en"?"Top Rated Series":"مسلسلات تستحق المشاهدة",filtered.filter(m=>m.type==="series").sort((a,b)=>(b.rating||0)-(a.rating||0)))+section(language==="en"?"Recently Added":"وصل حديثاً",filtered.filter(m=>m.year>=2023).sort((a,b)=>b.year-a.year));
 }else{
 const label=language==="en"?(type==="fav"?"My List":type==="movie"?"Movies":type==="series"?"Series":"Search Results"):(type==="fav"?"قائمتي":type==="movie"?"الأفلام":type==="series"?"المسلسلات":"نتائج البحث");
-host.innerHTML=section(label,filtered)||'<p class="empty">ماكو نتائج حالياً</p>';
+host.innerHTML=section(label,filtered)||`<p class="empty">${language==="en"?"No results found":"ماكو نتائج حالياً"}</p>`;
 }
 }
 function openDetails(title){

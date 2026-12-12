@@ -101,7 +101,8 @@ async function loadTVmaze(){
       desc: show.summary?.replace(/<[^>]*>/g,"") || "مسلسل"
     }));
 
-    data.push(...extra);
+    const existing = new Set(data.map(item => item.title.toLowerCase()));
+    data.push(...extra.filter(item => !existing.has(item.title.toLowerCase())));
     render();
   } catch(error) {
     console.log("TVmaze:",error);

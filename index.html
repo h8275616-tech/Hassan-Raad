@@ -340,8 +340,8 @@ document.getElementById("detailContent").innerHTML=`
 <div class="detail-hero" style="background-image:linear-gradient(0deg,#08090d 0%,rgba(8,9,13,.1) 100%),url('${poster}')"></div>
 <div class="detail-heading"><span class="eyebrow">HASSAN RAAD</span><h1>${safeTitle}</h1><div class="detail-tags"><span>${kind}</span><span>${m.year||"—"}</span><span>${genreName}</span>${rating?'<span>★ '+rating.toFixed(1)+'</span>':""}</div></div>
 <div class="detail-description"><h3>${en?"About":"القصة والوصف"}</h3><p>${safeDesc||(en?"No description available.":"لا يوجد وصف متاح حالياً.")}</p></div>
-<div class="user-rating"><h3>${en?"Your rating":"تقييمك لهذا العمل"}</h3><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${userRating>=n?"selected":""}" aria-label="${n} stars" onclick="rateTitle(${JSON.stringify(m.title)},${n})">★</button>`).join("")}</div><div class="rating-note">${userRating?(en?"You rated it ":"تقييمك: ")+userRating+"/5":(en?"Tap a star to rate":"اضغط على نجمة حتى تقيّم")}</div></div>
-<div class="detail-actions"><button class="primary-action" onclick="openPlayer(${JSON.stringify(m.title)})">${en?"▶ Watch":"▶ مشاهدة"}</button><button class="primary-action" onclick="toggleFav(${JSON.stringify(m.title)})">${saved?(en?"♥ Remove from My List":"♥ إزالة من مكتبتي"):(en?"＋ Add to My List":"＋ أضف إلى مكتبتي")}</button>${m.officialUrl?`<button class="secondary-action" onclick="window.open(${JSON.stringify(m.officialUrl)},'_blank')">${en?"More information ↗":"معلومات أكثر ↗"}</button>`:""}</div>`;
+<div class="user-rating"><h3>${en?"Your rating":"تقييمك لهذا العمل"}</h3><div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" class="${userRating>=n?"selected":""}" aria-label="${n} stars" data-detail-action="rate" data-title="${safeTitle}" data-value="${n}">★</button>`).join("")}</div><div class="rating-note">${userRating?(en?"You rated it ":"تقييمك: ")+userRating+"/5":(en?"Tap a star to rate":"اضغط على نجمة حتى تقيّم")}</div></div>
+<div class="detail-actions"><button type="button" class="primary-action" data-detail-action="watch" data-title="${safeTitle}">${en?"▶ Watch":"▶ مشاهدة"}</button><button type="button" class="primary-action" data-detail-action="favorite" data-title="${safeTitle}">${saved?(en?"♥ Remove from My List":"♥ إزالة من مكتبتي"):(en?"＋ Add to My List":"＋ أضف إلى مكتبتي")}</button>${m.officialUrl?`<button type="button" class="secondary-action" data-detail-action="info" data-url="${escapeHTML(m.officialUrl)}">${en?"More information ↗":"معلومات أكثر ↗"}</button>`:""}</div>`;
 document.getElementById("details").style.display="block";document.getElementById("details").scrollTop=0;
 }
 let activePlayerTitle="";
@@ -382,7 +382,22 @@ storageSet("favorites",JSON.stringify(favorites));
 render();
 if(document.getElementById("details").style.display==="block")openDetails(title);
 }
-document.addEventListener("click",e=>{const item=e.target.closest("[data-open-title]");if(item){e.preventDefault();openDetails(item.dataset.openTitle);}});
+document.addEventListener("click",e=>{
+ const action=e.target.closest("[data-detail-action]");
+ if(action){
+  e.preventDefault();
+  const title=action.dataset.title;
+  switch(action.dataset.detailAction){
+   case "watch": openPlayer(title); break;
+   case "favorite": toggleFav(title); break;
+   case "rate": rateTitle(title,Number(action.dataset.value)); break;
+   case "info": if(action.dataset.url) window.open(action.dataset.url,"_blank","noopener"); break;
+  }
+  return;
+ }
+ const item=e.target.closest("[data-open-title]");
+ if(item){e.preventDefault();openDetails(item.dataset.openTitle);}
+});
 try{applyLanguage();}catch(e){console.error("Language setup:",e);}
 try{render();}catch(e){console.error("Home render:",e);document.getElementById("movies").innerHTML="<p class=\"empty\">حدث خطأ. أغلق الصفحة وافتحها من جديد.</p>";}
 loadAutomaticCatalog().catch(e=>console.error("Catalog:",e));

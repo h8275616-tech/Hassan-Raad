@@ -147,6 +147,9 @@ header{display:none}
 .detail-actions .primary-action{background:#c91525}
 .detail-actions .secondary-action{background:#20212a;border:1px solid #3a3b45}
 .user-rating{padding:18px 19px;margin-top:16px;border-top:1px solid #292a32}.user-rating h3{font-size:15px;margin:0 0 12px}.stars{display:flex;gap:7px;direction:ltr}.stars button{margin:0!important;padding:5px!important;background:transparent!important;color:#777;font-size:28px;border:0!important}.stars button.selected{color:#ffc247}.rating-note{font-size:12px;color:#aaa;margin-top:8px}
+
+/* Arabic Nuvio collection shelves */
+.collections-wrap{padding:4px 0 18px}.collection-group{margin:22px 0}.collection-group h2{margin:0 15px 12px;font-size:17px}.collection-tiles{display:flex;gap:12px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none}.collection-tiles::-webkit-scrollbar{display:none}.collection-tile{flex:0 0 132px;width:132px;border:1px solid #30313a;border-radius:13px;overflow:hidden;background:#171820;text-align:right;color:#fff;padding:0;cursor:pointer}.collection-tile img{width:100%;height:176px;object-fit:cover;display:block;background:#24252d}.collection-tile strong{display:block;font-size:12px;line-height:1.5;padding:9px 9px 2px}.collection-tile small{display:block;color:#a5a5ad;font-size:10px;padding:0 9px 10px}.collections-note{margin:8px 15px;color:#888;font-size:11px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -166,6 +169,7 @@ header{display:none}
 
 <div class="sort-row"><span id="resultsLabel">ترتيب النتائج</span><select id="sortSelect" onchange="changeSort(this.value)"><option value="popular">الأعلى تقييماً</option><option value="newest">الأحدث أولاً</option><option value="oldest">الأقدم أولاً</option><option value="az">الاسم: أ - ي</option></select></div>
 <div id="movies"></div>
+<section id="nuvioCollections" class="collections-wrap"><p class="collections-note" id="collectionsStatus">جارٍ تحميل أقسام Nuvio...</p></section>
 <nav class="bottom-nav">
 <button class="active" onclick="setType('all',this)">⌂<span>الرئيسية</span></button>
 <button onclick="setType('movie',this)">▣<span>أفلام</span></button>
@@ -229,6 +233,39 @@ function mergeCatalog(items){
   render();
 }
 
+
+let nuvioCollections=[];
+async function loadNuvioCollections(){
+ const status=document.getElementById("collectionsStatus");
+ try{
+  const response=await fetch("https://raw.githubusercontent.com/SafaaSalam/Arabic-Nuvio/data/nuvio-collections.json");
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const groups=await response.json();
+  nuvioCollections=Array.isArray(groups)?groups:[];
+  renderNuvioCollections();
+ }catch(e){if(status)status.textContent=language==="en"?"Could not load Nuvio collections.":"تعذر تحميل أقسام Nuvio حالياً.";}
+}
+function renderNuvioCollections(){
+ const box=document.getElementById("nuvioCollections");if(!box)return;
+ const en=language==="en";
+ if(!nuvioCollections.length){box.innerHTML='<p class="collections-note">'+(en?"No collections available.":"لا توجد أقسام متاحة حالياً.")+'</p>';return;}
+ box.innerHTML=nuvioCollections.map((group,index)=>{
+  const folders=Array.isArray(group.folders)?group.folders:[];
+  const tiles=folders.map((folder,fi)=>{
+   const image=escapeHTML(folder.coverImageUrl||group.backdropImageUrl||"");
+   const title=escapeHTML(folder.title||folder.name||"Collection");
+   const provider=(folder.sources||[]).map(s=>s.catalogId).filter(Boolean).join(" • ");
+   return '<button class="collection-tile" type="button" onclick="showCollectionInfo('+index+','+fi+')"><img loading="lazy" src="'+image+'" alt="'+title+'" onerror="this.style.opacity=.25"><strong>'+title+'</strong><small>'+escapeHTML(provider||"Nuvio collection")+'</small></button>';
+  }).join("");
+  return '<section class="collection-group"><h2>'+escapeHTML(group.title||group.name||"Collections")+'</h2><div class="collection-tiles">'+tiles+'</div></section>';
+ }).join("")+'<p class="collections-note">'+(en?"Collection layout loaded from Arabic Nuvio. Add-on playback requires a compatible integration.":"تم تحميل تصميم الأقسام من Arabic Nuvio. تشغيل محتوى الإضافات يحتاج ربطاً متوافقاً منفصلاً.")+'</p>';
+}
+function showCollectionInfo(groupIndex,folderIndex){
+ const group=nuvioCollections[groupIndex],folder=group&&group.folders&&group.folders[folderIndex];if(!folder)return;
+ const sources=(folder.sources||[]).map(s=>(s.catalogId||"")+" ("+(s.type||"")+")").join("\n");
+ alert((language==="en"?"Collection: ":"القسم: ")+(folder.title||folder.name||"")+"\n"+(language==="en"?"Source catalog: ":"كتالوج المصدر: ")+(sources||"—")+"\n\n"+(language==="en"?"This file provides collection layout and catalog identifiers, not direct video streams.":"هذا الملف يوفّر شكل الأقسام ومعرّفات الكتالوجات، وليس روابط فيديو مباشرة. تشغيلها يتطلب إضافة متوافقة مع Nuvio."));
+}
+
 let type="all",genre="all",sortMode="popular";
 let language=storageGet("hr_language")||"ar";
 let favorites=[];try{favorites=JSON.parse(storageGet("favorites")||"[]");if(!Array.isArray(favorites))favorites=[];}catch(e){favorites=[];}
@@ -244,6 +281,7 @@ function applyLanguage(){
  document.getElementById("languageToggle").textContent=en?"العربية":"English";
  document.getElementById("refreshCatalog").textContent=en?"Refresh content ↻":"تحديث المحتوى ↻";
  document.getElementById("resultsLabel").textContent=en?"Sort results":"ترتيب النتائج";
+ renderNuvioCollections();
  document.getElementById("sortSelect").innerHTML=en?'<option value="popular">Top rated</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="az">Title: A–Z</option>':'<option value="popular">الأعلى تقييماً</option><option value="newest">الأحدث أولاً</option><option value="oldest">الأقدم أولاً</option><option value="az">الاسم: أ - ي</option>';
  document.getElementById("sortSelect").value=sortMode;
  setCatalogStatus();
@@ -348,6 +386,7 @@ document.addEventListener("click",e=>{const item=e.target.closest("[data-open-ti
 try{applyLanguage();}catch(e){console.error("Language setup:",e);}
 try{render();}catch(e){console.error("Home render:",e);document.getElementById("movies").innerHTML="<p class=\"empty\">حدث خطأ. أغلق الصفحة وافتحها من جديد.</p>";}
 loadAutomaticCatalog().catch(e=>console.error("Catalog:",e));
+loadNuvioCollections().catch(e=>console.error("Nuvio collections:",e));
 </script>
 </body>
 </html>

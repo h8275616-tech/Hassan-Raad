@@ -274,11 +274,11 @@ const m=data.find(x=>x.title===title);if(!m)return;
 const en=language==="en",saved=favorites.includes(m.title),kind=en?(m.type==="movie"?"Movie":"Series"):(m.type==="movie"?"فيلم":"مسلسل");
 const rating=Number(m.rating)||0,safeTitle=escapeHTML(m.title),safeDesc=escapeHTML(m.desc||""),poster=escapeHTML(m.poster||"");
 const genreName=en?({action:"Action",adventure:"Adventure",drama:"Drama"}[m.genre]||"General"):({action:"أكشن",adventure:"مغامرات",drama:"دراما"}[m.genre]||"عام");
-document.getElementById("detailContent").innerHTML=\`
-<div class="detail-hero" style="background-image:linear-gradient(0deg,#08090d 0%,rgba(8,9,13,.1) 100%),url('\${poster}')"></div>
-<div class="detail-heading"><span class="eyebrow">HASSAN RAAD</span><h1>\${safeTitle}</h1><div class="detail-tags"><span>\${kind}</span><span>\${m.year||"—"}</span><span>\${genreName}</span>\${rating?'<span>★ '+rating.toFixed(1)+'</span>':""}</div></div>
-<div class="detail-description"><h3>\${en?"About":"القصة والوصف"}</h3><p>\${safeDesc||(en?"No description available.":"لا يوجد وصف متاح حالياً.")}</p></div>
-<div class="detail-actions"><button class="primary-action" onclick="toggleFav(\${JSON.stringify(m.title)})">\${saved?(en?"♥ Remove from My List":"♥ إزالة من مكتبتي"):(en?"＋ Add to My List":"＋ أضف إلى مكتبتي")}</button>\${m.officialUrl?\`<button class="secondary-action" onclick="window.open(\${JSON.stringify(m.officialUrl)},'_blank')">\${en?"More information ↗":"معلومات أكثر ↗"}</button>\`:""}</div>\`;
+document.getElementById("detailContent").innerHTML=`
+<div class="detail-hero" style="background-image:linear-gradient(0deg,#08090d 0%,rgba(8,9,13,.1) 100%),url('${poster}')"></div>
+<div class="detail-heading"><span class="eyebrow">HASSAN RAAD</span><h1>${safeTitle}</h1><div class="detail-tags"><span>${kind}</span><span>${m.year||"—"}</span><span>${genreName}</span>${rating?'<span>★ '+rating.toFixed(1)+'</span>':""}</div></div>
+<div class="detail-description"><h3>${en?"About":"القصة والوصف"}</h3><p>${safeDesc||(en?"No description available.":"لا يوجد وصف متاح حالياً.")}</p></div>
+<div class="detail-actions"><button class="primary-action" onclick="toggleFav(${JSON.stringify(m.title)})">${saved?(en?"♥ Remove from My List":"♥ إزالة من مكتبتي"):(en?"＋ Add to My List":"＋ أضف إلى مكتبتي")}</button>${m.officialUrl?`<button class="secondary-action" onclick="window.open(${JSON.stringify(m.officialUrl)},'_blank')">${en?"More information ↗":"معلومات أكثر ↗"}</button>`:""}</div>`;
 document.getElementById("details").style.display="block";document.getElementById("details").scrollTop=0;
 }
 function closeDetails(){document.getElementById("details").style.display="none"}

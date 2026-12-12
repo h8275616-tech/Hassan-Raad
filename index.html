@@ -90,7 +90,12 @@ async function loadTVmaze(){
     const extra = shows.slice(0,40).map(show => ({
       title: show.name,
       type: "series",
-      genre: "all",
+      genre: (
+  show.genres?.includes("Action") ? "action" :
+  show.genres?.includes("Adventure") ? "adventure" :
+  show.genres?.includes("Drama") ? "drama" :
+  "all"
+),
       year: show.premiered ? Number(show.premiered.slice(0,4)) : "",
       poster: show.image?.medium || "",
       desc: show.summary?.replace(/<[^>]*>/g,"") || "مسلسل"

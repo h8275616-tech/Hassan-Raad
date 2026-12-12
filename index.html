@@ -50,6 +50,8 @@ input{border-radius:13px;background:#17181e;border:1px solid #34343d;padding:15p
 .categories{padding:10px 14px 14px;gap:8px}
 .categories button{background:#191a20;border-color:#33343d;padding:9px 16px;font-size:12px}
 .categories button.active{background:#9f101b;border-color:#e50914}
+.sort-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 15px 2px;color:#aaa;font-size:12px}
+.sort-row select{background:#191a20;color:#eee;border:1px solid #34343d;border-radius:10px;padding:10px 12px;font-size:12px;max-width:190px}
 h2{margin:20px 15px 8px;font-size:18px}
 .grid{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:10px 14px 18px;scrollbar-width:none}
 .grid::-webkit-scrollbar{display:none}
@@ -214,7 +216,7 @@ function mergeCatalog(items){
   render();
 }
 
-let type="all",genre="all";
+let type="all",genre="all",sortMode="popular";
 let language=storageGet("hr_language")||"ar";
 let favorites=[];try{favorites=JSON.parse(storageGet("favorites")||"[]");if(!Array.isArray(favorites))favorites=[];}catch(e){favorites=[];}
 
@@ -227,6 +229,9 @@ function applyLanguage(){
  document.getElementById("search").placeholder=en?"Search movies or series...":"ابحث عن فيلم أو مسلسل...";
  document.getElementById("languageToggle").textContent=en?"العربية":"English";
  document.getElementById("refreshCatalog").textContent=en?"Refresh content ↻":"تحديث المحتوى ↻";
+ document.getElementById("resultsLabel").textContent=en?"Sort results":"ترتيب النتائج";
+ document.getElementById("sortSelect").innerHTML=en?'<option value="popular">Top rated</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="az">Title: A–Z</option>':'<option value="popular">الأعلى تقييماً</option><option value="newest">الأحدث أولاً</option><option value="oldest">الأقدم أولاً</option><option value="az">الاسم: أ - ي</option>';
+ document.getElementById("sortSelect").value=sortMode;
  setCatalogStatus();
  const cats=en?["All","Action","Adventure","Drama"]:["الكل","أكشن","مغامرات","دراما"];
  document.querySelectorAll(".categories button").forEach((b,i)=>b.textContent=cats[i]);
@@ -234,6 +239,7 @@ function applyLanguage(){
  document.querySelectorAll(".bottom-nav button span").forEach((b,i)=>b.textContent=nav[i]);
  document.querySelector("footer").textContent="HASSAN RAAD © 2026";
 }
+function changeSort(v){sortMode=v;render();}
 function setType(t,b){
 type=t;
 document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
@@ -252,6 +258,7 @@ const filtered=data.filter(m=>
 (type==="all"||(type==="fav"?favorites.includes(m.title):m.type===type))&&
 (genre==="all"||m.genre===genre)&&m.title.toLowerCase().includes(q)
 );
+filtered.sort((a,b)=>sortMode==="newest"?(Number(b.year)||0)-(Number(a.year)||0):sortMode==="oldest"?(Number(a.year)||9999)-(Number(b.year)||9999):sortMode==="az"?a.title.localeCompare(b.title):((b.rating||0)-(a.rating||0)));
 const card=m=>`<div class="movie" data-open-title="${escapeHTML(m.title)}">
 <img src="${m.poster || 'https://placehold.co/500x750/191919/ffffff?text=HASSAN+RAAD'}" alt="${m.title}" loading="lazy" onerror="this.src='https://placehold.co/500x750/191919/ffffff?text=HASSAN+RAAD'">
 <div class="movie-info"><h3>${m.title}</h3><p>${m.year||"—"} • ${language==="en"?(m.type==="movie"?"Movie":"Series"):(m.type==="movie"?"فيلم":"مسلسل")}</p></div>

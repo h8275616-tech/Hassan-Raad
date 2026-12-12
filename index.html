@@ -235,13 +235,13 @@ const filtered=data.filter(m=>
 );
 const card=m=>`<div class="movie" onclick="openDetails(${JSON.stringify(m.title).replace(/</g,"\\u003c")})">
 <img src="${m.poster || 'https://placehold.co/500x750/191919/ffffff?text=HASSAN+RAAD'}" alt="${m.title}" loading="lazy" onerror="this.src='https://placehold.co/500x750/191919/ffffff?text=HASSAN+RAAD'">
-<div class="movie-info"><h3>${m.title}</h3><p>${m.year||"—"} • ${m.type==="movie"?"فيلم":"مسلسل"}</p></div>
+<div class="movie-info"><h3>${m.title}</h3><p>${m.year||"—"} • ${language==="en"?(m.type==="movie"?"Movie":"Series"):(m.type==="movie"?"فيلم":"مسلسل")}</p></div>
 </div>`;
 const featured=document.getElementById("featured");
 if(type==="all"&&genre==="all"&&!q&&data.length){
 const f=data[0];
 featured.innerHTML=`<div class="feature-card" style="background-image:linear-gradient(0deg,#08090d 4%,rgba(8,9,13,.15) 100%),url('${f.poster}')">
-<div class="feature-copy"><span class="eyebrow">${language==="en"?"HASSAN RAAD PICK":"اختيار HASSAN RAAD"}</span><h1>${f.title}</h1><p>${f.year||""} • ${f.type==="movie"?"فيلم":"مسلسل"}</p><button onclick="openDetails(${JSON.stringify(f.title)})">عرض التفاصيل</button></div></div>`;
+<div class="feature-copy"><span class="eyebrow">${language==="en"?"HASSAN RAAD PICK":"اختيار HASSAN RAAD"}</span><h1>${f.title}</h1><p>${f.year||""} • ${language==="en"?(f.type==="movie"?"Movie":"Series"):(f.type==="movie"?"فيلم":"مسلسل")}</p><button onclick="openDetails(${JSON.stringify(f.title)})">${language==="en"?"View details":"عرض التفاصيل"}</button></div></div>`;
 }else{featured.innerHTML="";}
 const host=document.getElementById("movies");
 const section=(name,items)=>items.length?`<section class="shelf"><h2>${name}</h2><div class="grid">${items.map(card).join("")}</div></section>`:"";
@@ -269,6 +269,7 @@ function toggleFav(title){
 favorites=favorites.includes(title)?favorites.filter(x=>x!==title):[...favorites,title];
 localStorage.setItem("favorites",JSON.stringify(favorites));
 render();
+if(document.getElementById("details").style.display==="block")openDetails(title);
 }
 applyLanguage();
 render();

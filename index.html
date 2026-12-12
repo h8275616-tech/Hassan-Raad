@@ -187,7 +187,7 @@ let data=[
 ];
 async function loadAutomaticCatalog(force=false){
   const key="hr_auto_catalog_v1";
-  const cached=JSON.parse(localStorage.getItem(key)||"null");
+  let cached=null;try{cached=JSON.parse(localStorage.getItem(key)||"null");}catch(e){localStorage.removeItem(key);}
   if(!force&&cached&&Date.now()-cached.savedAt<12*60*60*1000){mergeCatalog(cached.items||[]);setCatalogStatus();return;}
   const items=[];
   const mapGenre=gs=>{const g=(gs||[]).join(" ").toLowerCase();return g.includes("action")?"action":g.includes("adventure")?"adventure":g.includes("drama")?"drama":"all";};
@@ -203,7 +203,7 @@ async function loadAutomaticCatalog(force=false){
     if(items.length){localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),items}));mergeCatalog(items);setCatalogStatus();}else{setCatalogStatus(true);}
   }catch(e){console.log("Catalog update:",e);}
 }
-function setCatalogStatus(error=false){const el=document.getElementById("catalogStatus");if(!el)return;const en=language==="en";const cache=JSON.parse(localStorage.getItem("hr_auto_catalog_v1")||"null");el.textContent=error?(en?"Update failed. Check internet.":"فشل التحديث، تأكد من الإنترنت"):(cache?(en?"Last update: ":"آخر تحديث: ")+(new Date(cache.savedAt)).toLocaleString(en?"en":"ar"):"");}
+function setCatalogStatus(error=false){const el=document.getElementById("catalogStatus");if(!el)return;const en=language==="en";let cache=null;try{cache=JSON.parse(localStorage.getItem("hr_auto_catalog_v1")||"null");}catch(e){}el.textContent=error?(en?"Update failed. Check internet.":"فشل التحديث، تأكد من الإنترنت"):(cache?(en?"Last update: ":"آخر تحديث: ")+(new Date(cache.savedAt)).toLocaleString(en?"en":"ar"):"");}
 async function refreshCatalog(){const b=document.getElementById("refreshCatalog");b.disabled=true;b.textContent=language==="en"?"Updating...":"جارٍ التحديث...";await loadAutomaticCatalog(true);b.disabled=false;b.textContent=language==="en"?"Refresh content ↻":"تحديث المحتوى ↻";}
 function mergeCatalog(items){
   const seen=new Set(data.map(x=>x.title.toLowerCase()+"|"+x.type));
@@ -213,7 +213,7 @@ function mergeCatalog(items){
 
 let type="all",genre="all";
 let language=localStorage.getItem("hr_language")||"ar";
-let favorites=JSON.parse(localStorage.getItem("favorites")||"[]");
+let favorites=[];try{favorites=JSON.parse(localStorage.getItem("favorites")||"[]");if(!Array.isArray(favorites))favorites=[];}catch(e){favorites=[];}
 
 function toggleLanguage(){
  language=language==="ar"?"en":"ar";localStorage.setItem("hr_language",language);applyLanguage();render();
@@ -288,9 +288,9 @@ localStorage.setItem("favorites",JSON.stringify(favorites));
 render();
 if(document.getElementById("details").style.display==="block")openDetails(title);
 }
-applyLanguage();
-render();
-  loadAutomaticCatalog();
+try{applyLanguage();}catch(e){console.error("Language setup:",e);}
+try{render();}catch(e){console.error("Home render:",e);document.getElementById("movies").innerHTML="<p class=\"empty\">حدث خطأ. أغلق الصفحة وافتحها من جديد.</p>";}
+loadAutomaticCatalog().catch(e=>console.error("Catalog:",e));
 </script>
 </body>
 </html>

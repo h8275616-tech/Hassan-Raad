@@ -93,27 +93,51 @@ nav{display:flex;gap:3px}
 #details img{width:100%;object-fit:cover;max-height:43vh}
 @media(min-width:700px){.feature-card{height:460px}.movie{flex-basis:165px;width:165px}.movie img{height:235px}.grid{flex-wrap:wrap;overflow:visible}}
 
+
+/* Nuvio-like mobile home layout */
+body{padding-bottom:94px;background:#08090d}
+header{display:none}
+.home-top{padding:22px 16px 5px}
+.welcome{display:flex;flex-direction:column;gap:5px;margin-bottom:16px}
+.welcome span{font-size:12px;color:#a5a5ad}
+.welcome strong{font-size:23px;letter-spacing:1px}
+.welcome b{color:#ed2635}
+.home-top .search{padding:0}
+.home-top input{height:46px;border-radius:14px;background:#171820;border:1px solid #292b35}
+.featured{padding:10px 14px 2px}
+.feature-card{height:390px;max-height:57vh;border-radius:20px;background-size:cover;background-position:center 22%;position:relative;overflow:hidden;border:1px solid #30303a}
+.feature-card:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,#08090d 0%,rgba(8,9,13,.88) 24%,transparent 100%)}
+.feature-copy{z-index:1;right:18px;left:18px;bottom:20px}
+.feature-copy h1{font-size:27px;margin:7px 0}
+.feature-copy p{color:#d0d0d5}
+.feature-copy button{border-radius:11px;background:#e51d2b;padding:12px 20px}
+.categories{padding:13px 14px 4px}
+.categories button{border-radius:10px;padding:9px 15px}
+.shelf{margin:23px 0 25px}
+.shelf h2{font-size:18px;margin:0 16px 13px;font-weight:700}
+.grid{display:flex;gap:12px;padding:0 14px 8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.grid::-webkit-scrollbar{display:none}
+.movie{flex:0 0 132px;width:132px;scroll-snap-align:start}
+.movie img{height:190px;border-radius:13px;border:1px solid #292a32}
+.movie-info h3{font-size:12px;min-height:30px}
+.movie-info p{font-size:11px}
+.bottom-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;top:auto;display:flex;justify-content:space-around;align-items:center;padding:9px 5px calc(9px + env(safe-area-inset-bottom));background:rgba(16,17,23,.97);border-top:1px solid #292a32;backdrop-filter:blur(16px)}
+.bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:#9697a1;font-size:19px;padding:5px 15px}
+.bottom-nav button span{font-size:10px}
+.bottom-nav button.active{color:#ff3545}
+#details{z-index:40}
+@media(min-width:700px){.home-top,.featured{max-width:1100px;margin:auto}.feature-card{height:460px}.movie{flex-basis:165px;width:165px}.movie img{height:235px}.bottom-nav{max-width:700px;left:50%;right:auto;transform:translateX(-50%);border:1px solid #333;border-bottom:0;border-radius:18px 18px 0 0}}
+
 </style>
 </head>
 <body>
 <header><div class="logo">HASSAN <span>RAAD</span></div></header>
 
-<nav>
-<button class="active" onclick="setType('all',this)">الرئيسية</button>
-<button onclick="setType('movie',this)">أفلام</button>
-<button onclick="setType('series',this)">مسلسلات</button>
-<button onclick="setType('fav',this)">المفضلة ♥</button>
-</nav>
-
-<div class="hero">
-<h1>عالم السينما بين يديك</h1>
-<p>اكتشف أفضل الأفلام والمسلسلات العربية والأجنبية</p>
+<div class="home-top">
+  <div class="welcome"><span>مرحباً بك في</span><strong>HASSAN <b>RAAD</b></strong></div>
+  <div class="search"><input id="search" placeholder="ابحث عن فيلم أو مسلسل..." oninput="render()"></div>
 </div>
-
-<div class="search">
-<input id="search" placeholder="ابحث عن فيلم أو مسلسل..." oninput="render()">
-</div>
-
+<section class="featured" id="featured"></section>
 <div class="categories">
 <button class="active" onclick="setGenre('all',this)">الكل</button>
 <button onclick="setGenre('action',this)">أكشن</button>
@@ -121,8 +145,13 @@ nav{display:flex;gap:3px}
 <button onclick="setGenre('drama',this)">دراما</button>
 </div>
 
-<section class="featured" id="featured"></section>
 <div id="movies"></div>
+<nav class="bottom-nav">
+<button class="active" onclick="setType('all',this)">⌂<span>الرئيسية</span></button>
+<button onclick="setType('movie',this)">▣<span>أفلام</span></button>
+<button onclick="setType('series',this)">▤<span>مسلسلات</span></button>
+<button onclick="setType('fav',this)">♥<span>مكتبتي</span></button>
+</nav>
 
 <div id="details">
 <button onclick="closeDetails()">رجوع</button>

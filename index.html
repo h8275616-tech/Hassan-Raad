@@ -81,6 +81,28 @@ let data=[
 {title:"Game of Thrones",type:"series",genre:"adventure",year:2011,poster:"https://image.tmdb.org/t/p/w500/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",desc:"عالم من الممالك والصراعات."},
 {title:"The Walking Dead",type:"series",genre:"drama",year:2010,poster:"https://image.tmdb.org/t/p/w500/xf9wuDcqlUPWABZNeDKPbZUjWx0.jpg",desc:"مسلسل عن عالم مليء بالزومبي."}
 ];
+async function loadTVmaze(){
+  try {
+    const response = await fetch("https://api.tvmaze.com/shows?page=0");
+    if(!response.ok) throw new Error("Network error");
+    const shows = await response.json();
+
+    const extra = shows.slice(0,40).map(show => ({
+      title: show.name,
+      type: "series",
+      genre: "all",
+      year: show.premiered ? Number(show.premiered.slice(0,4)) : "",
+      poster: show.image?.medium || "",
+      desc: show.summary?.replace(/<[^>]*>/g,"") || "مسلسل"
+    }));
+
+    data.push(...extra);
+    render();
+  } catch(error) {
+    console.log("TVmaze:",error);
+  }
+}
+
 let type="all",genre="all";
 let favorites=JSON.parse(localStorage.getItem("favorites")||"[]");
 
